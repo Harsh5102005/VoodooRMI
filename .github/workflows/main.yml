@@ -33,6 +33,10 @@ jobs:
     - name: CI Bootstrap
       run: |
         src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/master/ci-bootstrap.sh) && eval "$src" || exit 1
+        - name: Restore Xcode 16.4
+      run: |
+        echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+        xcodebuild -version
 
     - name: Link MacKernelSDK to VSMB
       run: ln -s ${{ github.workspace }}/MacKernelSDK ${{ github.workspace }}/Dependencies/VoodooSMBus/MacKernelSDK
