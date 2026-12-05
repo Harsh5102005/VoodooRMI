@@ -17,12 +17,8 @@ jobs:
     runs-on: macos-15-intel
     env:
       JOB_TYPE: BUILD
-    steps:
-      - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.4'
 
+    steps:
       - name: Checkout VRMI
         uses: actions/checkout@v4
         with:
@@ -38,10 +34,18 @@ jobs:
         run: |
           src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/ocbuild/master/ci-bootstrap.sh) && eval "$src" || exit 1
 
-      - name: Restore Xcode 16.4
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.4'
+
+      - name: Verify Xcode
         run: |
-          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          echo "Selected Xcode:"
           xcodebuild -version
+          echo "Developer directory:"
+          echo "$DEVELOPER_DIR"
+          xcode-select -p
 
       - name: Link MacKernelSDK to VSMB
         run: ln -s ${{ github.workspace }}/MacKernelSDK ${{ github.workspace }}/Dependencies/VoodooSMBus/MacKernelSDK
