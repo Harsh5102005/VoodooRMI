@@ -94,6 +94,15 @@ private:
     int page {0};
     UInt8 *inputBuffer {nullptr};
 
+    // Diagnostic counters
+    UInt64 diagnosticInterrupts {0};
+    UInt64 diagnosticReadSuccess {0};
+    UInt64 diagnosticReadFailures {0};
+    UInt64 diagnosticValidReports {0};
+    UInt64 diagnosticInvalidReports {0};
+    UInt64 diagnosticProcessingTicks {0};
+    UInt64 diagnosticMaxProcessingTicks {0};
+
     VoodooI2CDeviceNub *device_nub {nullptr};
 
     IOLock *page_mutex {nullptr};

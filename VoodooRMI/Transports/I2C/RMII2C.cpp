@@ -382,25 +382,58 @@ exit:
 void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int intCount) {
     if (!ready || !bus)
         return;
-    
+
+    ++diagnosticInterrupts;
+
     if (device_nub->readI2C(inputBuffer, hdesc.wMaxInputLength) != kIOReturnSuccess) {
+        ++diagnosticReadFailures;
         IOLogError("%s::%s Unable to read interrupt data", getName(), name);
         return;
     }
-    
+
+    ++diagnosticReadSuccess;
+
     UInt16 size = inputBuffer[0] | (inputBuffer[1] << 8);
     UInt8 reportId = inputBuffer[2];
-    
-    if (!size || reportId != RMI_ATTN_REPORT_ID) {
+
+    if (size < 3 || size > hdesc.wMaxInputLength ||
+    reportId != RMI_ATTN_REPORT_ID) {
+        ++diagnosticInvalidReports;
         return;
     }
-    
+
+    ++diagnosticValidReports;
+
     AbsoluteTime timestamp = mach_absolute_time();
     if (interrupt_source != nullptr) {
         timestamp = interrupt_source->getPimaryInterruptTimestamp();
     }
-    
+
+    UInt64 processingStart = mach_absolute_time();
+
     handleAttention(timestamp, &inputBuffer[3], size - 3);
+
+    UInt64 processingEnd = mach_absolute_time();
+    UInt64 elapsed = processingEnd - processingStart;
+
+    diagnosticProcessingTicks += elapsed;
+
+    if (elapsed > diagnosticMaxProcessingTicks) {
+        diagnosticMaxProcessingTicks = elapsed;
+    }
+    if ((diagnosticValidReports % 5000) == 0) {
+    IOLogInfo(
+        "Diagnostics: IRQ=%llu ReadOK=%llu ReadFail=%llu "
+        "Valid=%llu Invalid=%llu TotalTicks=%llu MaxTicks=%llu",
+        diagnosticInterrupts,
+        diagnosticReadSuccess,
+        diagnosticReadFailures,
+        diagnosticValidReports,
+        diagnosticInvalidReports,
+        diagnosticProcessingTicks,
+        diagnosticMaxProcessingTicks
+    );
+}
 }
 
 void RMII2C::simulateInterrupt(OSObject* owner, IOTimerEventSource* timer) {
