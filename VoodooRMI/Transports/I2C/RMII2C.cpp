@@ -396,9 +396,19 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
     UInt16 size = inputBuffer[0] | (inputBuffer[1] << 8);
     UInt8 reportId = inputBuffer[2];
 
-    if (size < 3 || size > hdesc.wMaxInputLength ||
-    reportId != RMI_ATTN_REPORT_ID) {
+    if (size < 3) {
         ++diagnosticInvalidReports;
+        ++diagnosticInvalidTooSmall;
+        return;
+    }
+    if (size > hdesc.wMaxInputLength) {
+        ++diagnosticInvalidReports;
+        ++diagnosticInvalidTooBig;
+        return;
+    }
+    if (reportId != RMI_ATTN_REPORT_ID) {
+        ++diagnosticInvalidReports;
+        ++diagnosticInvalidWrongId;
         return;
     }
 
@@ -440,6 +450,9 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
     setProperty("DiagnosticsInvalid", diagnosticInvalidReports, 64);
     setProperty("DiagnosticsTotalTicks", diagnosticProcessingTicks, 64);
     setProperty("DiagnosticsMaxTicks", diagnosticMaxProcessingTicks, 64);
+    setProperty("DiagnosticsInvalidTooSmall", diagnosticInvalidTooSmall, 64);
+    setProperty("DiagnosticsInvalidTooBig", diagnosticInvalidTooBig, 64);
+    setProperty("DiagnosticsInvalidWrongId", diagnosticInvalidWrongId, 64);
 }
 }
 
