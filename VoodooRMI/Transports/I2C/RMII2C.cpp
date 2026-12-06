@@ -421,7 +421,7 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
     if (elapsed > diagnosticMaxProcessingTicks) {
         diagnosticMaxProcessingTicks = elapsed;
     }
-    if ((diagnosticValidReports % 5000) == 0) {
+    if ((diagnosticValidReports % 500) == 0) {
     IOLogInfo(
         "Diagnostics: IRQ=%llu ReadOK=%llu ReadFail=%llu "
         "Valid=%llu Invalid=%llu TotalTicks=%llu MaxTicks=%llu",
@@ -433,6 +433,13 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
         diagnosticProcessingTicks,
         diagnosticMaxProcessingTicks
     );
+    setProperty("DiagnosticsIRQ", diagnosticInterrupts, 64);
+    setProperty("DiagnosticsReadOK", diagnosticReadSuccess, 64);
+    setProperty("DiagnosticsReadFail", diagnosticReadFailures, 64);
+    setProperty("DiagnosticsValid", diagnosticValidReports, 64);
+    setProperty("DiagnosticsInvalid", diagnosticInvalidReports, 64);
+    setProperty("DiagnosticsTotalTicks", diagnosticProcessingTicks, 64);
+    setProperty("DiagnosticsMaxTicks", diagnosticMaxProcessingTicks, 64);
 }
 }
 
