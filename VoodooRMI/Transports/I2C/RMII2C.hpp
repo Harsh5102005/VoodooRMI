@@ -101,6 +101,7 @@ private:
     UInt64 diagnosticValidReports {0};
     UInt64 diagnosticInvalidReports {0};
     UInt64 diagnosticInvalidTooSmall {0};
+    UInt64 diagnosticEmptyRetryRecovered {0};
     UInt64 diagnosticInvalidTooBig {0};
     UInt64 diagnosticInvalidWrongId {0};
     UInt64 diagnosticProcessingTicks {0};

@@ -385,22 +385,38 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
 
     ++diagnosticInterrupts;
 
-    if (device_nub->readI2C(inputBuffer, hdesc.wMaxInputLength) != kIOReturnSuccess) {
-        ++diagnosticReadFailures;
-        IOLogError("%s::%s Unable to read interrupt data", getName(), name);
-        return;
-    }
+    // Empty (size < 3) reports arrive paired with a real report: half of
+    // all interrupts were empty on this machine (8500 empty / 8500 valid).
+    // Re-read up to 2 more times in this same handler so the real report
+    // is delivered now instead of waiting for a second interrupt. Empty
+    // reads carry no touch data, so retrying cannot lose a finger report.
+    UInt16 size = 0;
+    UInt8 reportId = 0;
+    bool gotReport = false;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (device_nub->readI2C(inputBuffer, hdesc.wMaxInputLength) != kIOReturnSuccess) {
+            ++diagnosticReadFailures;
+            IOLogError("%s::%s Unable to read interrupt data", getName(), name);
+            return;
+        }
 
-    ++diagnosticReadSuccess;
+        ++diagnosticReadSuccess;
 
-    UInt16 size = inputBuffer[0] | (inputBuffer[1] << 8);
-    UInt8 reportId = inputBuffer[2];
+        size = inputBuffer[0] | (inputBuffer[1] << 8);
+        reportId = inputBuffer[2];
 
-    if (size < 3) {
+        if (size >= 3) {
+            gotReport = true;
+            if (attempt > 0)
+                ++diagnosticEmptyRetryRecovered;
+            break;
+        }
+
         ++diagnosticInvalidReports;
         ++diagnosticInvalidTooSmall;
-        return;
     }
+    if (!gotReport)
+        return;
     if (size > hdesc.wMaxInputLength) {
         ++diagnosticInvalidReports;
         ++diagnosticInvalidTooBig;
@@ -451,6 +467,7 @@ void RMII2C::interruptOccured(OSObject *owner, IOInterruptEventSource *src, int 
     setProperty("DiagnosticsTotalTicks", diagnosticProcessingTicks, 64);
     setProperty("DiagnosticsMaxTicks", diagnosticMaxProcessingTicks, 64);
     setProperty("DiagnosticsInvalidTooSmall", diagnosticInvalidTooSmall, 64);
+    setProperty("DiagnosticsEmptyRetryRecovered", diagnosticEmptyRetryRecovered, 64);
     setProperty("DiagnosticsInvalidTooBig", diagnosticInvalidTooBig, 64);
     setProperty("DiagnosticsInvalidWrongId", diagnosticInvalidWrongId, 64);
 }

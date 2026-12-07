@@ -17,8 +17,8 @@ OSDefineMetaClassAndStructors(RMITrackpadFunction, RMIFunction)
 #define super RMIFunction
 
 #define RMI_2D_MAX_Z 140
-#define RMI_2D_MIN_ZONE_VEL 10
-#define RMI_2D_MIN_ZONE_Y_VEL 6
+#define RMI_2D_MIN_ZONE_VEL 4
+#define RMI_2D_MIN_ZONE_Y_VEL 3
 #define RMI_MT2_MAX_PRESSURE 255
 #define cfgToPercent(val) ((double) val / 100.0)
 
@@ -252,7 +252,7 @@ void RMITrackpadFunction::handleReport(RMI2DSensorReport *report)
         setThumbFingerType(maxIdx, report);
     }
     
-    bool isGesture = !discardRegions && validFingerCount > 2;
+    bool isGesture = !discardRegions && validFingerCount >= 2;
     
     // Second loop to get finger type and allow gestures
     for (size_t i = 0; i < maxIdx; i++) {
